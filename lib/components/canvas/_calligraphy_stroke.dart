@@ -218,12 +218,7 @@ class CalligraphyStroke extends Stroke {
   ) {
     final d = pB - pA;
     if (d.dx == 0 && d.dy == 0) {
-      return [
-        pA + deltas[0],
-        pA + deltas[1],
-        pA + deltas[2],
-        pA + deltas[3],
-      ];
+      return [pA + deltas[0], pA + deltas[1], pA + deltas[2], pA + deltas[3]];
     }
 
     // In screen coordinates (+y down), `deltas` is clockwise and `n = (-dy, dx)`
@@ -277,7 +272,8 @@ class CalligraphyStroke extends Stroke {
       if (filtered.length > 1) {
         filtered[filtered.length - 1] = lastRaw;
       }
-    } else if (filtered.length == 1 && (lastRaw - filtered.first).distance < 0.5) {
+    } else if (filtered.length == 1 &&
+        (lastRaw - filtered.first).distance < 0.5) {
       return [filtered.first];
     } else {
       filtered.add(lastRaw);
@@ -363,9 +359,7 @@ class CalligraphyStroke extends Stroke {
         final steps = (dist / maxStep).ceil().clamp(1, maxSubdivisionsPerSpan);
         for (int s = 1; s <= steps; s++) {
           final u = s / steps;
-          result.add(
-            s == steps ? p2 : _catmullRomPoint(p0, p1, p2, p3, u),
-          );
+          result.add(s == steps ? p2 : _catmullRomPoint(p0, p1, p2, p3, u));
         }
       }
     }
@@ -416,12 +410,7 @@ class CalligraphyStroke extends Stroke {
     if (centerline.isEmpty) return const [];
     if (centerline.length == 1) {
       final p0 = centerline.first;
-      return [
-        p0 + deltas[0],
-        p0 + deltas[1],
-        p0 + deltas[2],
-        p0 + deltas[3],
-      ];
+      return [p0 + deltas[0], p0 + deltas[1], p0 + deltas[2], p0 + deltas[3]];
     }
 
     // Collect valid non-zero segments along the centerline.
@@ -437,12 +426,7 @@ class CalligraphyStroke extends Stroke {
 
     if (segments.isEmpty) {
       final p0 = centerline.first;
-      return [
-        p0 + deltas[0],
-        p0 + deltas[1],
-        p0 + deltas[2],
-        p0 + deltas[3],
-      ];
+      return [p0 + deltas[0], p0 + deltas[1], p0 + deltas[2], p0 + deltas[3]];
     }
 
     final first = segments.first;
@@ -598,10 +582,4 @@ class CalligraphyStroke extends Stroke {
   )..points.addAll(points);
 }
 
-typedef _SweepSegment = ({
-  Offset pA,
-  Offset pB,
-  Offset d,
-  int kMax,
-  int kMin,
-});
+typedef _SweepSegment = ({Offset pA, Offset pB, Offset d, int kMax, int kMin});

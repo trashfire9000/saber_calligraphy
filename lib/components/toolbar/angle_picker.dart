@@ -149,7 +149,12 @@ class _AngleSliderPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const trackHeight = 4.0;
     final trackRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, (size.height - trackHeight) / 2, size.width, trackHeight),
+      Rect.fromLTWH(
+        0,
+        (size.height - trackHeight) / 2,
+        size.width,
+        trackHeight,
+      ),
       const Radius.circular(trackHeight / 2),
     );
 

@@ -138,18 +138,19 @@ void main() {
     });
 
     test('Fast sparse curve renders as a single smooth continuous stroke', () {
-      final stroke = CalligraphyStroke(
-        color: Colors.black,
-        options: StrokeOptions(size: 16),
-        pageIndex: 0,
-        page: MockPage(),
-        angle: 45 * pi / 180,
-      )
-        ..addPoint(const Offset(20, 20))
-        ..addPoint(const Offset(80, 10))
-        ..addPoint(const Offset(100, 60))
-        ..addPoint(const Offset(40, 110))
-        ..addPoint(const Offset(100, 150));
+      final stroke =
+          CalligraphyStroke(
+              color: Colors.black,
+              options: StrokeOptions(size: 16),
+              pageIndex: 0,
+              page: MockPage(),
+              angle: 45 * pi / 180,
+            )
+            ..addPoint(const Offset(20, 20))
+            ..addPoint(const Offset(80, 10))
+            ..addPoint(const Offset(100, 60))
+            ..addPoint(const Offset(40, 110))
+            ..addPoint(const Offset(100, 150));
 
       final path = stroke.highQualityPath;
       final bounds = path.getBounds();
@@ -163,9 +164,7 @@ void main() {
       }
 
       // Centerline must be smoothly subdivided beyond the 5 sparse raw points
-      final rawOffsets = stroke.points
-          .map((p) => Offset(p.dx, p.dy))
-          .toList();
+      final rawOffsets = stroke.points.map((p) => Offset(p.dx, p.dy)).toList();
       final centerline = CalligraphyStroke.buildSmoothCenterline(rawOffsets);
       expect(centerline.length, greaterThan(rawOffsets.length * 4));
       for (final c in centerline) {
@@ -209,16 +208,17 @@ void main() {
     });
 
     test('180-degree reversal stays continuous at turnaround point', () {
-      final stroke = CalligraphyStroke(
-        color: Colors.black,
-        options: StrokeOptions(size: 14),
-        pageIndex: 0,
-        page: MockPage(),
-        angle: 45 * pi / 180,
-      )
-        ..addPoint(const Offset(20, 50))
-        ..addPoint(const Offset(120, 50))
-        ..addPoint(const Offset(20, 50));
+      final stroke =
+          CalligraphyStroke(
+              color: Colors.black,
+              options: StrokeOptions(size: 14),
+              pageIndex: 0,
+              page: MockPage(),
+              angle: 45 * pi / 180,
+            )
+            ..addPoint(const Offset(20, 50))
+            ..addPoint(const Offset(120, 50))
+            ..addPoint(const Offset(20, 50));
 
       final path = stroke.highQualityPath;
       expect(path.contains(const Offset(20, 50)), isTrue);
@@ -227,48 +227,51 @@ void main() {
     });
 
     test('Low quality polygon has intermediate vertices for hit-testing', () {
-      final stroke = CalligraphyStroke(
-        color: Colors.black,
-        options: StrokeOptions(size: 12),
-        pageIndex: 0,
-        page: MockPage(),
-        angle: 45 * pi / 180,
-      )
-        ..addPoint(const Offset(0, 50))
-        ..addPoint(const Offset(200, 50));
+      final stroke =
+          CalligraphyStroke(
+              color: Colors.black,
+              options: StrokeOptions(size: 12),
+              pageIndex: 0,
+              page: MockPage(),
+              angle: 45 * pi / 180,
+            )
+            ..addPoint(const Offset(0, 50))
+            ..addPoint(const Offset(200, 50));
 
       expect(stroke.lowQualityPolygon.length, greaterThan(6));
       expect(stroke.lowQualityPath.contains(const Offset(100, 50)), isTrue);
     });
 
     test('optimisePoints preserves pressureless calligraphy points', () {
-      final stroke = CalligraphyStroke(
-        color: Colors.black,
-        options: StrokeOptions(size: 10),
-        pageIndex: 0,
-        page: MockPage(),
-        angle: 45 * pi / 180,
-      )
-        ..addPoint(Offset.zero)
-        ..addPoint(const Offset(20, 20))
-        ..addPoint(const Offset(40, 40))
-        ..addPoint(const Offset(60, 60));
+      final stroke =
+          CalligraphyStroke(
+              color: Colors.black,
+              options: StrokeOptions(size: 10),
+              pageIndex: 0,
+              page: MockPage(),
+              angle: 45 * pi / 180,
+            )
+            ..addPoint(Offset.zero)
+            ..addPoint(const Offset(20, 20))
+            ..addPoint(const Offset(40, 40))
+            ..addPoint(const Offset(60, 60));
 
       stroke.optimisePoints();
       expect(stroke.points.length, equals(4));
     });
 
     test('Stroke copy and shift preserve angle and dimensions', () {
-      final stroke = CalligraphyStroke(
-        color: Colors.red,
-        options: StrokeOptions(size: 16),
-        pageIndex: 1,
-        page: MockPage(),
-        angle: 30 * pi / 180,
-        nibHeight: 3.0,
-      )
-        ..addPoint(const Offset(50, 50))
-        ..addPoint(const Offset(100, 100));
+      final stroke =
+          CalligraphyStroke(
+              color: Colors.red,
+              options: StrokeOptions(size: 16),
+              pageIndex: 1,
+              page: MockPage(),
+              angle: 30 * pi / 180,
+              nibHeight: 3.0,
+            )
+            ..addPoint(const Offset(50, 50))
+            ..addPoint(const Offset(100, 100));
 
       final copy = stroke.copy();
       expect(copy.angle, equals(stroke.angle));
@@ -294,16 +297,17 @@ void main() {
     });
 
     test('Serialization to/from JSON works with Stroke.fromJson', () {
-      final stroke = CalligraphyStroke(
-        color: const Color(0xFF123456),
-        options: StrokeOptions(size: 18),
-        pageIndex: 2,
-        page: MockPage(),
-        angle: 60 * pi / 180,
-        nibHeight: 2.5,
-      )
-        ..addPoint(const Offset(20, 20))
-        ..addPoint(const Offset(60, 40));
+      final stroke =
+          CalligraphyStroke(
+              color: const Color(0xFF123456),
+              options: StrokeOptions(size: 18),
+              pageIndex: 2,
+              page: MockPage(),
+              angle: 60 * pi / 180,
+              nibHeight: 2.5,
+            )
+            ..addPoint(const Offset(20, 20))
+            ..addPoint(const Offset(60, 40));
 
       final json = stroke.toJson();
       expect(json['shape'], equals('calligraphy'));
@@ -351,28 +355,36 @@ void main() {
       expect(pen.toolId, equals(ToolId.calligraphyPen));
     });
 
-    test('onDragStart creates CalligraphyStroke with fixed width and angle', () {
-      final pen = CalligraphyPen(angle: 30 * pi / 180);
-      pen.options.size = 14;
+    test(
+      'onDragStart creates CalligraphyStroke with fixed width and angle',
+      () {
+        final pen = CalligraphyPen(angle: 30 * pi / 180);
+        pen.options.size = 14;
 
-      final page = MockPage();
-      pen.onDragStart(const Offset(50, 50), page, 0, 0.9); // pass high pressure
+        final page = MockPage();
+        pen.onDragStart(
+          const Offset(50, 50),
+          page,
+          0,
+          0.9,
+        ); // pass high pressure
 
-      final stroke = Pen.currentStroke;
-      expect(stroke, isNotNull);
-      expect(stroke, isA<CalligraphyStroke>());
+        final stroke = Pen.currentStroke;
+        expect(stroke, isNotNull);
+        expect(stroke, isA<CalligraphyStroke>());
 
-      final calligStroke = stroke! as CalligraphyStroke;
-      expect(calligStroke.width, equals(14.0));
-      expect(calligStroke.pressureEnabled, isFalse); // pressure ignored
-      expect(calligStroke.angle, equals(30 * pi / 180));
+        final calligStroke = stroke! as CalligraphyStroke;
+        expect(calligStroke.width, equals(14.0));
+        expect(calligStroke.pressureEnabled, isFalse); // pressure ignored
+        expect(calligStroke.angle, equals(30 * pi / 180));
 
-      pen.onDragUpdate(const Offset(80, 80), 0.2); // low pressure
-      final finished = pen.onDragEnd();
-      expect(finished, equals(calligStroke));
-      expect(finished!.points.length, equals(2));
-      // First point has no pressure applied
-      expect(finished.points.first.pressure, isNull);
-    });
+        pen.onDragUpdate(const Offset(80, 80), 0.2); // low pressure
+        final finished = pen.onDragEnd();
+        expect(finished, equals(calligStroke));
+        expect(finished!.points.length, equals(2));
+        // First point has no pressure applied
+        expect(finished.points.first.pressure, isNull);
+      },
+    );
   });
 }
