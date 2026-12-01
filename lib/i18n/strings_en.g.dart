@@ -1608,4 +1608,16 @@ class Translations$editor$menu$bgPatterns$en {
 
 	/// en: 'Cornell'
 	String get cornell => 'Cornell';
+
+	/// en: 'Roman Capitals'
+	String get calligraphyRomanUpper => 'Roman Capitals';
+
+	/// en: 'Roman Lowercase'
+	String get calligraphyRomanLower => 'Roman Lowercase';
+
+	/// en: 'Gothic Capitals'
+	String get calligraphyGothicUpper => 'Gothic Capitals';
+
+	/// en: 'Gothic Lowercase'
+	String get calligraphyGothicLower => 'Gothic Lowercase';
 }

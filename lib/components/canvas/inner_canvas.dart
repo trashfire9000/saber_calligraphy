@@ -134,6 +134,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
           lineThickness: widget.coreInfo.lineThickness,
           primaryColor: primaryColor,
           secondaryColor: secondaryColor,
+          pageIndex: widget.pageIndex,
         ),
         foregroundPainter: CanvasPainter(
           repaint: widget.redrawPageListenable,

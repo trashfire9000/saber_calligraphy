@@ -38,7 +38,28 @@ enum CanvasBackgroundPattern(
   tablature('tablature'),
 
   /// Cornell notes
-  cornell('cornell');
+  cornell('cornell'),
+
+  /// Calligraphy practice sheet: Roman capitals (30°, 7 nib-widths)
+  calligraphyRomanUpper('calligraphy-roman-upper'),
+
+  /// Calligraphy practice sheet: Roman lowercase (30°, 2:4:2 nib-widths)
+  calligraphyRomanLower('calligraphy-roman-lower'),
+
+  /// Calligraphy practice sheet: Blackletter Gothic capitals (45°, 7 nib-widths)
+  calligraphyGothicUpper('calligraphy-gothic-upper'),
+
+  /// Calligraphy practice sheet: Blackletter Gothic lowercase (45°, 2:5:2 nib-widths)
+  calligraphyGothicLower('calligraphy-gothic-lower');
+
+  /// Whether this pattern is a calligraphy practice sheet.
+  bool get isCalligraphy => switch (this) {
+    .calligraphyRomanUpper ||
+    .calligraphyRomanLower ||
+    .calligraphyGothicUpper ||
+    .calligraphyGothicLower => true,
+    _ => false,
+  };
 
   static CanvasBackgroundPattern fromName(String? name) {
     return values.firstWhere(

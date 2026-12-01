@@ -357,6 +357,10 @@ editor:
       staffs: Staffs
       tablature: Tablature
       cornell: Cornell
+      calligraphyRomanUpper: Roman Capitals
+      calligraphyRomanLower: Roman Lowercase
+      calligraphyGothicUpper: Gothic Capitals
+      calligraphyGothicLower: Gothic Lowercase
   photoPdfError:
     title: Error
     message: "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/canvas/_calligraphy_practice_painter.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
@@ -13,6 +14,7 @@ class CanvasBackgroundPainter extends CustomPainter {
     this.primaryColor = Colors.blue,
     this.secondaryColor = Colors.red,
     this.preview = false,
+    this.pageIndex = 0,
   });
 
   final bool invert;
@@ -29,6 +31,10 @@ class CanvasBackgroundPainter extends CustomPainter {
   /// Whether to draw the background pattern in a preview mode (more opaque).
   final bool preview;
 
+  /// The 0-based page index (used by multi-page patterns such as calligraphy
+  /// practice sheets to advance through the alphabet across pages).
+  final int pageIndex;
+
   @override
   void paint(Canvas canvas, Size size) {
     final canvasRect = Offset.zero & size;
@@ -36,6 +42,21 @@ class CanvasBackgroundPainter extends CustomPainter {
 
     paint.color = backgroundColor.withInversion(invert);
     canvas.drawRect(canvasRect, paint);
+
+    if (backgroundPattern.isCalligraphy) {
+      CalligraphyPracticePainter.paint(
+        canvas: canvas,
+        size: size,
+        pattern: backgroundPattern,
+        pageIndex: pageIndex,
+        invert: invert,
+        primaryColor: primaryColor,
+        secondaryColor: secondaryColor,
+        lineThickness: lineThickness,
+        preview: preview,
+      );
+      return;
+    }
 
     paint.strokeWidth = lineThickness.toDouble();
 
@@ -75,7 +96,8 @@ class CanvasBackgroundPainter extends CustomPainter {
       oldDelegate.backgroundPattern != backgroundPattern ||
       oldDelegate.lineHeight != lineHeight ||
       oldDelegate.primaryColor != primaryColor ||
-      oldDelegate.secondaryColor != secondaryColor;
+      oldDelegate.secondaryColor != secondaryColor ||
+      oldDelegate.pageIndex != pageIndex;
 
   static Iterable<PatternElement> getPatternElements({
     required CanvasBackgroundPattern pattern,
@@ -193,6 +215,43 @@ class CanvasBackgroundPainter extends CustomPainter {
           yield PatternElement(
             Offset(left, y),
             Offset(size.width - lineHeight, y),
+            isLine: true,
+          );
+        }
+      case .calligraphyRomanUpper:
+      case .calligraphyRomanLower:
+      case .calligraphyGothicUpper:
+      case .calligraphyGothicLower:
+        final spec = CalligraphyPracticePainter.specForPattern(pattern)!;
+        final guideSpacing = lineHeight * spec.totalNw.round();
+        for (
+          double top = lineHeight * 2;
+          top + guideSpacing <= size.height;
+          top += guideSpacing + lineHeight * 2
+        ) {
+          yield PatternElement(
+            Offset(lineHeight.toDouble(), top),
+            Offset(size.width - lineHeight, top),
+            isLine: true,
+          );
+          if (spec.ascenderNw > 0) {
+            final waistY = top + lineHeight * spec.waistNw.round();
+            final baseY = top + lineHeight * spec.baselineNw.round();
+            yield PatternElement(
+              Offset(lineHeight.toDouble(), waistY),
+              Offset(size.width - lineHeight, waistY),
+              isLine: true,
+            );
+            yield PatternElement(
+              Offset(lineHeight.toDouble(), baseY),
+              Offset(size.width - lineHeight, baseY),
+              isLine: true,
+            );
+          }
+          final bottomY = top + guideSpacing;
+          yield PatternElement(
+            Offset(lineHeight.toDouble(), bottomY),
+            Offset(size.width - lineHeight, bottomY),
             isLine: true,
           );
         }
