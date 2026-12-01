@@ -30,7 +30,10 @@ void main() {
       );
 
       expect(stroke.width, equals(15.0));
-      expect(stroke.nibHeight, equals(CalligraphyStroke.defaultNibHeight)); // 2.5
+      expect(
+        stroke.nibHeight,
+        equals(CalligraphyStroke.defaultNibHeight), // 2.5
+      );
       expect(stroke.pressureEnabled, isFalse);
       expect(stroke.options.simulatePressure, isFalse);
       expect(stroke.toolId, equals(ToolId.calligraphyPen));
@@ -40,7 +43,7 @@ void main() {
       expect(aspectRatio, greaterThan(3.0));
     });
 
-    test('Nib corners are counter-clockwise and symmetric', () {
+    test('Nib corners are symmetric with consistent winding', () {
       final deltas = CalligraphyStroke.computeCornerOffsets(
         width: 12,
         height: 2.5,
@@ -55,7 +58,7 @@ void main() {
       expect((deltas[3].dx + deltas[1].dx).abs(), lessThan(1e-9));
       expect((deltas[3].dy + deltas[1].dy).abs(), lessThan(1e-9));
 
-      // Cross product delta0 x delta1 is positive (counter-clockwise)
+      // Cross product delta0 x delta1 is positive (CW in screen coords / CCW in math coords)
       final cross = deltas[0].dx * deltas[1].dy - deltas[0].dy * deltas[1].dx;
       expect(cross, greaterThan(0));
     });
@@ -85,6 +88,25 @@ void main() {
       expect(path.getBounds(), equals(const Rect.fromLTRB(95, 99, 105, 101)));
     });
 
+    test('computeStepPolygon covers both endpoint nibs with no gaps', () {
+      const angle = 45 * pi / 180;
+      final deltas = CalligraphyStroke.computeCornerOffsets(
+        width: 20,
+        height: 2.5,
+        angle: angle,
+      );
+
+      const pA = Offset(100, 100);
+      const pB = Offset(150, 100);
+      final stepPoly = CalligraphyStroke.computeStepPolygon(pA, pB, deltas);
+      final path = Path()..addPolygon(stepPoly, true);
+
+      // Both endpoint centers and the midpoint must lie inside the swept polygon
+      expect(path.contains(pA), isTrue);
+      expect(path.contains(pB), isTrue);
+      expect(path.contains(const Offset(125, 100)), isTrue);
+    });
+
     test('Hairline vs broad stroke contrast (calligraphy effect)', () {
       const angle = 45 * pi / 180; // 45°
       final deltas = CalligraphyStroke.computeCornerOffsets(
@@ -94,30 +116,99 @@ void main() {
       );
 
       // Stroke moving along 45° (parallel to nib width): should be very thin (~nibHeight = 2)
-      // Direction in screen coordinates: dx = 10, dy = -10 (up-right)
       final hairlinePoly = CalligraphyStroke.computeStepPolygon(
         const Offset(100, 100),
-        const Offset(110, 90),
+        const Offset(140, 60),
         deltas,
       );
-      final hairlineBounds = Path()..addPolygon(hairlinePoly, true);
-      final hairlineWidth = hairlineBounds.getBounds();
+      final hairlinePath = Path()..addPolygon(hairlinePoly, true);
 
-      // Stroke moving perpendicular to 45° (dx = 10, dy = 10, down-right): should be thick (~nibWidth = 20)
+      // Stroke moving perpendicular to 45° (down-right): should be thick (~nibWidth = 20)
       final broadPoly = CalligraphyStroke.computeStepPolygon(
         const Offset(100, 100),
-        const Offset(110, 110),
+        const Offset(140, 140),
         deltas,
       );
-      final broadBounds = Path()..addPolygon(broadPoly, true);
-      final broadRect = broadBounds.getBounds();
+      final broadPath = Path()..addPolygon(broadPoly, true);
 
-      // Broad stroke bounding box diagonal must be significantly larger than hairline
-      expect(broadRect.width, greaterThan(hairlineWidth.width * 0.8));
-      expect(broadRect.height, greaterThan(hairlineWidth.height * 0.8));
+      // Sample perpendicular to each stroke midpoint at distance 5px:
+      // Broad stroke (width 20) contains offset 5px from center; hairline (height 2) does not.
+      expect(broadPath.contains(const Offset(120 + 3.5, 120 - 3.5)), isTrue);
+      expect(hairlinePath.contains(const Offset(120 + 3.5, 80 + 3.5)), isFalse);
     });
 
-    test('Multi-point stroke produces non-empty Path and SVG output', () {
+    test('Fast sparse curve renders as a single smooth continuous stroke', () {
+      final stroke = CalligraphyStroke(
+        color: Colors.black,
+        options: StrokeOptions(size: 16),
+        pageIndex: 0,
+        page: MockPage(),
+        angle: 45 * pi / 180,
+      )
+        ..addPoint(const Offset(20, 20))
+        ..addPoint(const Offset(80, 10))
+        ..addPoint(const Offset(100, 60))
+        ..addPoint(const Offset(40, 110))
+        ..addPoint(const Offset(100, 150));
+
+      final path = stroke.highQualityPath;
+      final bounds = path.getBounds();
+      expect(bounds.isEmpty, isFalse);
+      expect(bounds.left, lessThan(20));
+      expect(bounds.right, greaterThan(100));
+
+      // Every raw input point must be strictly inside the continuous path (no gaps at joints)
+      for (final pt in stroke.points) {
+        expect(path.contains(Offset(pt.dx, pt.dy)), isTrue);
+      }
+
+      // Centerline must be smoothly subdivided beyond the 5 sparse raw points
+      final rawOffsets = stroke.points
+          .map((p) => Offset(p.dx, p.dy))
+          .toList();
+      final centerline = CalligraphyStroke.buildSmoothCenterline(rawOffsets);
+      expect(centerline.length, greaterThan(rawOffsets.length * 4));
+      for (final c in centerline) {
+        expect(path.contains(c), isTrue);
+      }
+
+      // SVG output is a single unified closed contour (one 'M', one 'Z')
+      final svg = stroke.toSvgPath();
+      expect(svg, isNotEmpty);
+      expect(svg.startsWith('M'), isTrue);
+      expect(svg.endsWith('Z'), isTrue);
+      expect('M'.allMatches(svg).length, equals(1));
+      expect('Z'.allMatches(svg).length, equals(1));
+    });
+
+    test('Closed loop (O-shape) is filled on perimeter and hollow inside', () {
+      final stroke = CalligraphyStroke(
+        color: Colors.black,
+        options: StrokeOptions(size: 16),
+        pageIndex: 0,
+        page: MockPage(),
+        angle: 45 * pi / 180,
+      );
+
+      for (int i = 0; i <= 8; i++) {
+        final theta = i * 2 * pi / 8;
+        stroke.addPoint(Offset(150 + 60 * cos(theta), 150 + 60 * sin(theta)));
+      }
+
+      final path = stroke.highQualityPath;
+      // Interior hole of the O must remain unfilled
+      expect(path.contains(const Offset(150, 150)), isFalse);
+      // Points around the perimeter must all be filled
+      for (int i = 0; i < 8; i++) {
+        final theta = i * 2 * pi / 8;
+        expect(
+          path.contains(Offset(150 + 60 * cos(theta), 150 + 60 * sin(theta))),
+          isTrue,
+        );
+      }
+    });
+
+    test('180-degree reversal stays continuous at turnaround point', () {
       final stroke = CalligraphyStroke(
         color: Colors.black,
         options: StrokeOptions(size: 14),
@@ -125,21 +216,46 @@ void main() {
         page: MockPage(),
         angle: 45 * pi / 180,
       )
-        ..addPoint(const Offset(10, 10))
-        ..addPoint(const Offset(20, 30))
-        ..addPoint(const Offset(40, 60))
-        ..addPoint(const Offset(70, 70));
+        ..addPoint(const Offset(20, 50))
+        ..addPoint(const Offset(120, 50))
+        ..addPoint(const Offset(20, 50));
 
       final path = stroke.highQualityPath;
-      final bounds = path.getBounds();
-      expect(bounds.isEmpty, isFalse);
-      expect(bounds.left, lessThan(10));
-      expect(bounds.right, greaterThan(70));
+      expect(path.contains(const Offset(20, 50)), isTrue);
+      expect(path.contains(const Offset(70, 50)), isTrue);
+      expect(path.contains(const Offset(120, 50)), isTrue);
+    });
 
-      final svg = stroke.toSvgPath();
-      expect(svg, isNotEmpty);
-      expect(svg.startsWith('M'), isTrue);
-      expect(svg.contains('Z'), isTrue);
+    test('Low quality polygon has intermediate vertices for hit-testing', () {
+      final stroke = CalligraphyStroke(
+        color: Colors.black,
+        options: StrokeOptions(size: 12),
+        pageIndex: 0,
+        page: MockPage(),
+        angle: 45 * pi / 180,
+      )
+        ..addPoint(const Offset(0, 50))
+        ..addPoint(const Offset(200, 50));
+
+      expect(stroke.lowQualityPolygon.length, greaterThan(6));
+      expect(stroke.lowQualityPath.contains(const Offset(100, 50)), isTrue);
+    });
+
+    test('optimisePoints preserves pressureless calligraphy points', () {
+      final stroke = CalligraphyStroke(
+        color: Colors.black,
+        options: StrokeOptions(size: 10),
+        pageIndex: 0,
+        page: MockPage(),
+        angle: 45 * pi / 180,
+      )
+        ..addPoint(Offset.zero)
+        ..addPoint(const Offset(20, 20))
+        ..addPoint(const Offset(40, 40))
+        ..addPoint(const Offset(60, 60));
+
+      stroke.optimisePoints();
+      expect(stroke.points.length, equals(4));
     });
 
     test('Stroke copy and shift preserve angle and dimensions', () {
@@ -208,7 +324,10 @@ void main() {
       expect(callig.angle, equals(60 * pi / 180));
       expect(callig.nibHeight, equals(2.5));
       expect(callig.width, equals(18.0));
-      expect(callig.color.toARGB32(), equals(const Color(0xFF123456).toARGB32()));
+      expect(
+        callig.color.toARGB32(),
+        equals(const Color(0xFF123456).toARGB32()),
+      );
       expect(callig.points.length, equals(2));
     });
   });
